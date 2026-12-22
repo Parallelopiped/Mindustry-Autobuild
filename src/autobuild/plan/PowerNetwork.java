@@ -146,7 +146,7 @@ public class PowerNetwork{
             int[] prev = new int[W * H], cost = new int[W * H];
             Arrays.fill(prev, -2);
             Arrays.fill(cost, Integer.MAX_VALUE);
-            PriorityQueue<int[]> q = new PriorityQueue<>(Comparator.comparingInt(a -> a[0]));
+            PriorityQueue<int[]> q = new PriorityQueue<>((cmpA, cmpB) -> Integer.compare(cmpA[0], cmpB[0]));
             boolean anyMain = false;
             for(int i = 0; i < nodes.size(); i++) if(main(comp, i)){
                 int id = nodes.get(i)[0] * H + nodes.get(i)[1];

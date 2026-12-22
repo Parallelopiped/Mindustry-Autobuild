@@ -346,7 +346,7 @@ public class DrillLayoutPlanner{
             // route, closest to an output first; respect line capacity, overload only if nothing else fits
             Map<Feeder, Double> order = new HashMap<>();
             for(Feeder f : feeders) order.put(f, sinkDistance(f.su, f.sv) + (p.variant == 0 ? 0 : rand.nextDouble() * 12));
-            feeders.sort(Comparator.comparingDouble(order::get));
+            feeders.sort((cmpA, cmpB) -> Double.compare(order.get(cmpA), order.get(cmpB)));
             List<Feeder> routed = new ArrayList<>(), pending = new ArrayList<>(feeders);
             for(Feeder f : pending){
                 checkCancel();
@@ -1069,7 +1069,7 @@ public class DrillLayoutPlanner{
         }
         List<Feeder> out = new ArrayList<>();
         if(chosen.isEmpty()) return out;
-        chosen.sort(Comparator.comparingInt(d -> d[0]));
+        chosen.sort((cmpA, cmpB) -> Integer.compare(cmpA[0], cmpB[0]));
         Feeder g = null;
         int end = Integer.MIN_VALUE;
         double gflow = 0;
@@ -1254,7 +1254,7 @@ public class DrillLayoutPlanner{
             List<int[]> iv = new ArrayList<>();
             for(int[] d : wetList) if(d[1] == r + 1 || d[1] + sz(d) == r) iv.add(d);
             TreeSet<Integer> xs = new TreeSet<>();
-            iv.sort(Comparator.comparingInt(d -> d[0] + sz(d) - 1));
+            iv.sort((cmpA, cmpB) -> Integer.compare(cmpA[0] + sz(cmpA) - 1, cmpB[0] + sz(cmpB) - 1));
             for(int[] d : iv){
                 Integer hit = xs.ceiling(d[0]);
                 if(hit != null && hit <= d[0] + sz(d) - 1) continue;
@@ -1316,7 +1316,7 @@ public class DrillLayoutPlanner{
                 left.removeAll(in);
             }
         }
-        runs.sort(Comparator.comparingInt(rn -> Math.abs(rn[0] - waterV) + Math.abs(rn[1] - waterU)));
+        runs.sort((cmpA, cmpB) -> Integer.compare(Math.abs(cmpA[0] - waterV) + Math.abs(cmpA[1] - waterU), Math.abs(cmpB[0] - waterV) + Math.abs(cmpB[1] - waterU)));
         // keep every run's router span off-limits to other runs' connections
         for(int[] rn : runs) reserveSpan(routers, rn, true);
         boolean progress = true;
@@ -1392,7 +1392,7 @@ public class DrillLayoutPlanner{
         Arrays.fill(cost, Float.MAX_VALUE);
         int[] prev = new int[N + T];
         int[] goalDir = new int[T];
-        PriorityQueue<float[]> open = new PriorityQueue<>(Comparator.comparingDouble(x -> x[0]));
+        PriorityQueue<float[]> open = new PriorityQueue<>((cmpA, cmpB) -> Double.compare(cmpA[0], cmpB[0]));
         int range = p.liquidBridgeRange;
         // water already next to a target: no connection needed
         for(int k = 0; k < T; k++){
@@ -2008,7 +2008,7 @@ public class DrillLayoutPlanner{
         anyTree = false;
         for(double l : sinkLoad) if(l > 0) anyTree = true;
         if(!anyTree && sinkOf != null) outer: for(int[] row : sinkOf) for(int k : row) if(k >= 0){ anyTree = true; break outer; }
-        PriorityQueue<float[]> open = new PriorityQueue<>(Comparator.comparingDouble(a -> a[0]));
+        PriorityQueue<float[]> open = new PriorityQueue<>((cmpA, cmpB) -> Double.compare(cmpA[0], cmpB[0]));
         for(int i = 0; i < starts.length; i++){
             int st = starts[i];
             if(startCosts[i] < cost[st]){
