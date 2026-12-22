@@ -6,6 +6,7 @@ import arc.graphics.g2d.*;
 import arc.input.*;
 import arc.math.*;
 import arc.math.geom.*;
+import arc.scene.event.*;
 import arc.scene.ui.layout.*;
 import arc.struct.*;
 import arc.util.*;
@@ -111,15 +112,107 @@ public class AutoBuildMod extends Mod{
 
     // ---------------------------------------------------------------- HUD
 
+    /**
+     * A HUD panel the player can drag by its grip (the move icon). The offset is remembered between
+     * sessions and the panel is kept on screen. The panel also swallows touches, so tapping its empty
+     * parts never reaches the map underneath. Offsets are in pixels (+x right, +y up).
+     */
+    class Dock{
+        final Table fill, panel;
+        final String key;
+        final boolean top, centered;
+        final float baseX, baseY;
+        float dx, dy;
+        float lastLeft = -1f, lastRight = -1f, lastEdge = -1f;
+
+        /**
+         * @param top       the panel hangs from the top edge (otherwise it sits on the bottom edge)
+         * @param centered  centered horizontally (otherwise it sits against the left edge)
+         * @param baseX     default distance from the left edge, in UI units (left-anchored panels only)
+         * @param baseY     default distance from the top / bottom edge, in UI units
+         */
+        Dock(Table fill, Table panel, String key, boolean top, boolean centered, float baseX, float baseY){
+            this.fill = fill; this.panel = panel; this.key = key;
+            this.top = top; this.centered = centered;
+            this.baseX = Scl.scl(baseX); this.baseY = Scl.scl(baseY);
+            dx = Core.settings.getFloat("autobuild-pos-" + key + "-x", 0f);
+            dy = Core.settings.getFloat("autobuild-pos-" + key + "-y", 0f);
+            panel.touchable = Touchable.enabled;
+            fill.update(this::layout);
+            layout();
+        }
+
+        void layout(){
+            float w = Core.scene.getWidth(), h = Core.scene.getHeight();
+            float freeW = Math.max(0f, w - panel.getWidth()), freeH = Math.max(0f, h - panel.getHeight());
+            float edge = Mathf.clamp(baseY + (top ? -dy : dy), 0f, freeH);
+            dy = top ? baseY - edge : edge - baseY;
+            float left, right;
+            if(centered){
+                dx = Mathf.clamp(dx, -freeW / 2f, freeW / 2f);
+                left = Math.max(0f, 2f * dx);
+                right = Math.max(0f, -2f * dx);
+            }else{
+                left = Mathf.clamp(baseX + dx, 0f, freeW);
+                dx = left - baseX;
+                right = 0f;
+            }
+            if(left != lastLeft || right != lastRight || edge != lastEdge){
+                lastLeft = left; lastRight = right; lastEdge = edge;
+                fill.marginLeft((left / Scl.scl(1f))).marginRight((right / Scl.scl(1f)));
+                if(top) fill.marginTop((edge / Scl.scl(1f))); else fill.marginBottom((edge / Scl.scl(1f)));
+            }
+        }
+
+        void save(){
+            Core.settings.put("autobuild-pos-" + key + "-x", dx);
+            Core.settings.put("autobuild-pos-" + key + "-y", dy);
+        }
+
+        /** the drag handle: put it anywhere inside the panel */
+        Table grip(){
+            Table g = new Table(Styles.black3);
+            g.touchable = Touchable.enabled;
+            g.image(Icon.move).color(Color.lightGray).size(22f);
+            g.addListener(new InputListener(){
+                float lx, ly;
+
+                @Override
+                public boolean touchDown(InputEvent e, float x, float y, int pointer, KeyCode button){
+                    lx = e.stageX; ly = e.stageY;
+                    return true;
+                }
+
+                @Override
+                public void touchDragged(InputEvent e, float x, float y, int pointer){
+                    dx += e.stageX - lx; dy += e.stageY - ly;
+                    lx = e.stageX; ly = e.stageY;
+                    layout();
+                }
+
+                @Override
+                public void touchUp(InputEvent e, float x, float y, int pointer, KeyCode button){
+                    save();
+                }
+            });
+            return g;
+        }
+    }
+
     void buildHud(){
         ui.hudGroup.fill(t -> {
-            t.bottom().left().marginBottom(120f);
-            t.button(Tr.t("button"), this::toggle).size(110f, 40f).visible(() -> phase == State.idle || phase == State.select);
+            t.bottom().left();
+            t.table(r -> {
+                Dock d = new Dock(t, r, "start", false, false, 0f, 120f);
+                r.add(d.grip()).size(36f, 40f);
+                r.button(Tr.t("button"), this::toggle).size(110f, 40f);
+            }).visible(() -> phase == State.idle || phase == State.select);
         });
         // port picking
         ui.hudGroup.fill(t -> {
-            t.bottom().marginBottom(120f);
+            t.bottom();
             t.table(Styles.black6, b -> {
+                b.add(new Dock(t, b, "pick", false, true, 0f, 120f).grip()).growX().height(30f).row();
                 b.label(() -> phase != State.pick ? "" : Tr.t("pick.title", pickKind().plural(), picks().size) + "\n"
                     + "[lightgray]" + (pickKind().snapNear ? Tr.t("pick.near", pickKind().edgeHelp(), pickKind().interiorHelp()) + "\n" + Tr.t("pick.far")
                         : pickKind().anywhere ? Tr.t("pick.anywhere", pickKind().interiorHelp())
@@ -136,8 +229,9 @@ public class AutoBuildMod extends Mod{
         });
         // planning / playback
         ui.hudGroup.fill(t -> {
-            t.bottom().marginBottom(120f);
+            t.bottom();
             t.table(Styles.black6, b -> {
+                b.add(new Dock(t, b, "plan", false, true, 0f, 120f).grip()).growX().height(30f).row();
                 b.label(() -> (phase == State.planning ? Tr.t("planning") : Tr.t("replay")) + stage).padLeft(10f).padRight(10f).minWidth(300f);
                 b.button(Tr.t("btn.skip"), Icon.right, () -> { if(phase == State.playback){ phase = State.preview; clearFrames(); } }).size(110f, 44f).visible(() -> phase == State.playback);
                 b.button(Tr.t("btn.cancel"), Icon.cancel, this::cancelPlanning).size(110f, 44f);
@@ -145,8 +239,9 @@ public class AutoBuildMod extends Mod{
         });
         // preview (top of the screen, so the region and its south side stay visible)
         ui.hudGroup.fill(t -> {
-            t.top().left().marginTop(130f).marginLeft(10f);
+            t.top().left();
             t.table(Styles.black6, b -> {
+                b.add(new Dock(t, b, "preview", true, false, 10f, 130f).grip()).growX().height(30f).row();
                 b.label(() -> current() == null ? "" : current().summary()).pad(6f).left().wrap().width(640f).row();
                 b.label(() -> current() == null ? "" : "[lightgray]" + current().portText() + Tr.t("planLine", shown + 1, variants.size)
                     + (isBest(shown) ? Tr.t("best") : "") + Tr.t("score", Strings.autoFixed((float)current().score(), 1))).pad(4f).left().row();
