@@ -530,7 +530,7 @@ public class DefensePlanner{
     List<int[]> orders(){
         List<Integer> tur = new ArrayList<>();
         for(int i = 0; i < p.types.length; i++) if(p.types[i].kind == TURRET && suppliable(p.types[i])) tur.add(i);
-        tur.sort(Comparator.comparingDouble(i -> p.types[i].range));
+        tur.sort((cmpA, cmpB) -> Double.compare(p.types[cmpA].range, p.types[cmpB].range));
         List<int[]> out = new ArrayList<>();
         if(tur.isEmpty()) return out;
         int[] asc = new int[tur.size()];
