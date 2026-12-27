@@ -7,6 +7,18 @@ change behaviour or settings).
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-27
+### Added (#9, @D9981981)
+- Android support (experimental): the release jar `mindustry-autobuild.jar` now works on both
+  desktop and Android.
+- The AutoBuild button has a grip to drag it out of the way; its position is remembered.
+### Fixed (#9, @D9981981)
+- Touch screens: tapping a button while picking ports (e.g. Done, Undo) no longer also places a
+  port behind it.
+### Changed
+- The release has one jar for all platforms, `mindustry-autobuild.jar`, instead of
+  `mindustry-autobuildDesktop.jar`. Delete the old file when updating.
+
 ## [1.3.8] - 2026-11-26
 ### Changed (#7, @deathbook)
 - Max efficiency: lines to outputs and water away from the region are priced by the build cost of

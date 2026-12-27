@@ -13,22 +13,26 @@ jobs:
 
     steps:
     - uses: actions/checkout@v7
-    - name: Set up PATH
+    - name: Put d8 on PATH
       run: |
-        echo "${ANDROID_HOME}/build-tools/34.0.0" >> $GITHUB_PATH
+        BT=$(ls -d "${ANDROID_HOME}"/build-tools/* | sort -V | tail -1)
+        echo "Using build-tools: $BT"
+        echo "$BT" >> $GITHUB_PATH
     - name: Set up JDK 17
       uses: actions/setup-java@v5
       with:
         distribution: 'temurin'
         java-version: 17
-    - name: Build mod jar
+    - name: Build desktop + Android jar
       run: |
         chmod +x ./gradlew
-        ./gradlew jar
+        ./gradlew deploy
+        unzip -l build/libs/mindustry-autobuild.jar | grep -w classes.dex
+        unzip -l build/libs/mindustry-autobuild.jar | grep -w autobuild/AutoBuildMod.class
     - name: Upload release artifact
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
         gh release upload "${{ github.event.release.tag_name }}" \
-          "build/libs/mindustry-autobuildDesktop.jar" \
+          "build/libs/mindustry-autobuild.jar" \
           --clobber

@@ -200,7 +200,7 @@
 
 ## 安装与使用
 
-1. 从 Releases 下载 `mindustry-autobuildDesktop.jar`，或自行构建（见下文）。
+1. 从 Releases 下载 `mindustry-autobuild.jar`（桌面和安卓通用），或自行构建（见下文）。
 2. 放进 Mindustry 的 mods 文件夹（Windows：`%AppData%/Mindustry/mods`），或在游戏里使用 *模组 → 导入*。
 3. 进入游戏，按 **F7**（或点 **自动建造**），框选区域，按设置窗口的提示操作。
 
@@ -213,7 +213,8 @@
 需要 JDK 17。
 
 ```bash
-./gradlew jar          # 生成 build/libs/mindustry-autobuildDesktop.jar
+./gradlew jar          # 生成 build/libs/mindustry-autobuildDesktop.jar（仅桌面）
+./gradlew deploy       # 生成 build/libs/mindustry-autobuild.jar（桌面 + 安卓；需要 Android SDK，且 d8 在 PATH 中）
 ./test.sh              # 离线规划器测试（采矿 + 防御）
 ./selftest.sh Fortress # 客户端自测（需要图形环境，以及 ~/mindustry-test 下的 Mindustry.jar）
 ./servertest.sh <地图> <物品> <矿机> <输出> <模式> [选项]   # 专用服务器实测

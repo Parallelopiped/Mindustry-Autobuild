@@ -740,5 +740,21 @@
 **发布工作流**
 - v1.3.7 的 Release 工作流失败：仓库没有 `settings.gradle.kts`，项目名取自检出目录名（Mindustry-Autobuild），jar 名不对。现在固定项目名；CI 找不到 jar 时直接报错。
 
+## v1.4.0 — 安卓支持（PR #9）；发布桌面和安卓通用的 jar
+
+**PR #9**（@D9981981）
+- 触屏点击：`Scene.hasMouse()` 依赖悬停事件，触屏没有悬停，所以点“完成”“撤销”时会在按钮下面误加端口。改为 `overUi()`，用触点坐标直接做命中判断；各面板设为可触摸，整块面板都会挡住点击。
+- “自动建造”按钮加了拖动手柄（`Dock`）：偏移量存进设置，每帧限制在屏幕内。
+- 排序中的 `Comparator.comparingX` 换成等价的 lambda，规划逻辑不变。
+- 新增手动触发的工作流 `build-android.yml`。
+
+**发布**
+- Release 工作流改为运行 `./gradlew deploy`：用 d8 把桌面 jar 转成 `classes.dex`，再与桌面 jar 合并成 `mindustry-autobuild.jar`；上传前检查 jar 里同时有 `classes.dex` 和 `.class` 文件。
+
+**验证**
+- `./gradlew check jar` 全部通过；客户端自测采矿 62/62、防御 205/205 全部建成。
+- 临时探针（未提交）在桌面客户端里模拟触点：按钮和手柄能命中，屏幕中央的空地不会被当成界面；手柄拖出屏幕时停在边缘，位置能保存。
+- 未在安卓真机上测试。代码仍用到 `java.util.stream`、`removeIf` 等 Android 7（API 24）才有的接口，更旧的系统可能出错。
+
 ## 范围说明（2026-10-15）
 - 只面向 Serpulo 星球，不计划支持 Erekir（墙矿钻头、导管、光束节点等均不在范围内）。

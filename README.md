@@ -239,7 +239,7 @@ what was tried and why it failed, and verification. Changes per version are in
 
 ## Install and use
 
-1. Download `mindustry-autobuildDesktop.jar` from the Releases, or build it (see below).
+1. Download `mindustry-autobuild.jar` (desktop and Android) from the Releases, or build it (see below).
 2. Put it into Mindustry's mods folder. On Windows that is `%AppData%/Mindustry/mods`, or use
    *Mods → Import*.
 3. Start a game, press **F7** (or the **AutoBuild** button), drag a region and follow the dialog.
@@ -253,7 +253,8 @@ Requirements: Mindustry v8 (build 160.7 or newer), Serpulo content. Erekir is no
 You need JDK 17.
 
 ```bash
-./gradlew jar          # build/libs/mindustry-autobuildDesktop.jar
+./gradlew jar          # build/libs/mindustry-autobuildDesktop.jar (desktop only)
+./gradlew deploy       # build/libs/mindustry-autobuild.jar (desktop + Android; needs the Android SDK, d8 on PATH)
 ./test.sh              # offline planner tests (drill + defense)
 ./selftest.sh Fortress # client self-test (needs a display and a Mindustry.jar in ~/mindustry-test)
 ./servertest.sh <map> <item> <drill> <outputs> <mode> [options]   # dedicated-server measurement
