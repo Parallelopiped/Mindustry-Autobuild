@@ -35,7 +35,7 @@ public class ClientSelfTest{
     String shot;
     DrillFieldJob.Candidate built;
 
-    /** spec: "&lt;map&gt;[:water][:auto]" */
+    /** spec: "&lt;map&gt;[:water][:auto]", or "&lt;map&gt;:locked" (settings dialogs before conduits are researched) */
     ClientSelfTest(AutoBuildMod mod, String spec){
         this.mod = mod;
         String[] parts = spec.split(":");
@@ -85,6 +85,7 @@ public class ClientSelfTest{
         if(phase == 0) return;
         timer += Time.delta / 60f;
         if(timer > (phase == 14 ? 600f : 150f)){ fail("timeout in phase " + phase); return; }
+        if(mapSpec.contains(":locked")){ updateLocked(); return; }
         if(phase >= 9){ updateDefense(); return; }
         switch(phase){
             case 1: // wait for the world and player unit, then go through the real UI flow
@@ -217,6 +218,52 @@ public class ClientSelfTest{
                     Core.app.exit();
                 }
                 break;
+        }
+    }
+
+    /**
+     * An early campaign: mechanical drill and conveyor researched, conduits not yet (#2, #3, #6).
+     * Both settings dialogs must open and update without a crash, and a dry drill field must still
+     * plan (in sandbox everything is unlocked, so the other runs never see this state).
+     * Needs a test profile that hasn't researched conduits.
+     */
+    void updateLocked(){
+        if(phase == 1 && state.isGame() && player.unit() != null && !player.unit().dead && timer > 3f){
+            state.rules.infiniteResources = false;
+            state.rules.sector = SectorPresets.groundZero.sector; // = campaign: only researched blocks
+            if(!state.isCampaign() || Blocks.conduit.unlockedNow()){ fail("this profile has researched conduits"); return; }
+            Blocks.mechanicalDrill.quietUnlock();
+            Blocks.conveyor.quietUnlock();
+            mod.job = mod.drillJob;
+            if(!ServerTest.densest(mod.drillJob, Items.copper, 24)){ fail("no copper"); return; }
+            mod.selectRegion(mod.drillJob.ax, mod.drillJob.ay, mod.drillJob.bx, mod.drillJob.by);
+            mod.showDialog();
+            phase = 2; timer = 0f;
+        }else if(phase == 2 && timer > 1f){
+            DrillFieldJob d = mod.drillJob;
+            Log.info("[selftest] drill settings open; drill @, belt @, conduit @", d.drill, d.belt, d.conduit);
+            if(d.drill != Blocks.mechanicalDrill || d.belt != Blocks.conveyor || !d.ready()){ fail("wrong defaults"); return; }
+            if(DrillFieldJob.waterAvailable(d.conduit)){ fail("water offered without conduits"); return; }
+            Core.scene.getDialog().hide(null);
+            mod.job = mod.defenseJob;
+            mod.showDialog();
+            phase = 3; timer = 0f;
+        }else if(phase == 3 && timer > 1f){
+            Log.info("[selftest] defense settings open: @", mod.defenseJob.problem());
+            Core.scene.getDialog().hide(null);
+            mod.job = mod.drillJob;
+            mod.startPicking();
+            for(int i = 0; i < 6 && mod.phase == AutoBuildMod.State.pick; i++) mod.autoKind();
+            phase = 4; timer = 0f;
+        }else if(phase == 4 && mod.phase == AutoBuildMod.State.idle){
+            fail("planning failed");
+        }else if(phase == 4 && mod.phase == AutoBuildMod.State.preview){
+            Log.info("[selftest] planned: @", Strings.stripColors(mod.current().summary()).replace('\n', ' '));
+            BuildPlan locked = ((DrillFieldJob.Candidate)mod.current()).plans.find(b -> !b.block.unlockedNow());
+            if(locked != null){ fail("plan uses " + locked.block); return; }
+            Log.info("[selftest] PASS");
+            phase = 0;
+            Core.app.exit();
         }
     }
 

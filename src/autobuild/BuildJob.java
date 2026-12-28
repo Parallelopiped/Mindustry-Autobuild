@@ -173,8 +173,9 @@ public abstract class BuildJob implements Cloneable{
 
     // ------------------------------------------------------------------ blocks
 
+    /** Can the player build it here and now? null (nothing chosen, e.g. no conduit researched yet) = no. */
     public static boolean available(Block b){
-        return b.isVisible() && b.environmentBuildable() && (state.rules.infiniteResources || b.unlockedNow());
+        return b != null && b.isVisible() && b.environmentBuildable() && (state.rules.infiniteResources || b.unlockedNow());
     }
 
     public static boolean needsPower(Block b){

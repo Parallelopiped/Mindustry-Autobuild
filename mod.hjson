@@ -3,6 +3,8 @@ name: "autobuild"
 author: "Maiolao"
 main: "autobuild.AutoBuildMod"
 description: "Select a region and auto-build it: drill fields (main feature) - drills of mixed tiers, belts and bridges, water, power, outputs anywhere on the map - and, experimental, defenses along the enemy route. Preview the plan, try alternatives, then build. English / 简体中文."
-version: "1.4.0"
+version: "1.4.1"
 minGameVersion: 160
 java: true
+# client-side only: left out of the mod list servers compare, so servers without it accept the player
+hidden: true

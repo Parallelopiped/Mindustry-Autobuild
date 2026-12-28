@@ -7,6 +7,13 @@ change behaviour or settings).
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-28
+### Fixed
+- Crash (`NullPointerException` in `BuildJob.available`) when opening the drill settings with a
+  drill researched but no conduit yet (#2, #3, #6).
+- Servers without AutoBuild refused players who have it ("Unnecessary mods"): the mod is now marked
+  `hidden`, so it isn't in the list servers compare. Suggested by @funny233-github (#8).
+
 ## [1.4.0] - 2026-12-27
 ### Added (#9, @D9981981)
 - Android support (experimental): the release jar `mindustry-autobuild.jar` now works on both
